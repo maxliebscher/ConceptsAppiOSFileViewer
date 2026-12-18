@@ -1089,9 +1089,11 @@ ctx.globalAlpha = getImgOpacity();
 
   document.getElementById('expSVG').onclick = async ()=>{
     if(!doc) return;
+    const num = (v, def = 0) => { const n = Number(v); return Number.isFinite(n) ? n : def; };
     const bb = computeBBox(doc, true) || {minX:-1000, minY:-1000, maxX:1000, maxY:1000};
     const pad = 200;
-    const minX = bb.minX - pad, minY = bb.minY - pad, width = (bb.maxX-bb.minX)+pad*2, height=(bb.maxY-bb.minY)+pad*2;
+    const bbMinX = num(bb.minX, -1000), bbMinY = num(bb.minY, -1000), bbMaxX = num(bb.maxX, 1000), bbMaxY = num(bb.maxY, 1000);
+    const minX = bbMinX - pad, minY = bbMinY - pad, width = (bbMaxX - bbMinX) + pad*2, height = (bbMaxY - bbMinY) + pad*2;
     const parts = [];
     parts.push(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${minX} ${minY} ${width} ${height}">`);
 
@@ -1103,11 +1105,11 @@ ctx.globalAlpha = getImgOpacity();
       const mj = parseFloat(maxJumpInput.value)||2000;
       pts = filterTeleports(pts, mj);
       if(pts.length<2) continue;
-      const alpha = (s.opacity!=null ? s.opacity : 1) * ((s.color && typeof s.color.a==='number') ? s.color.a : 1);
-      let col = s.color ? `rgb(${Math.round((s.color.r||0)*255)}, ${Math.round((s.color.g||0)*255)}, ${Math.round((s.color.b||0)*255)})` : 'rgb(0,0,0)';
+      const alpha = num((s.opacity!=null ? num(s.opacity, 1) : 1) * ((s.color && typeof s.color.a==='number') ? num(s.color.a, 1) : 1), 1);
+      let col = s.color ? `rgb(${Math.round((num(s.color.r,0))*255)}, ${Math.round((num(s.color.g,0))*255)}, ${Math.round((num(s.color.b,0))*255)})` : 'rgb(0,0,0)';
       if(whiteInk) col = 'rgb(255,255,255)';
-      const d = pts.map(p=>p.join(',')).join(' ');
-      const w = Math.max(0.5, (s.width||1));
+      const d = pts.map(p=>`${num(p[0],0)},${num(p[1],0)}`).join(' ');
+      const w = Math.max(0.5, num(s.width || 1, 1));
       parts.push(`<polyline fill="none" stroke="${col}" stroke-opacity="${alpha}" stroke-width="${w}" points="${d}"/>`);
     }
 
@@ -1143,9 +1145,9 @@ ctx.globalAlpha = getImgOpacity();
         if(!dataURL) continue;
 
         const t = it.transform || [];
-        const a = t[0] ?? 1, b = t[1] ?? 0, c = t[4] ?? 0, d = t[5] ?? 1, e = t[12] ?? 0, f = t[13] ?? 0;
-        const W = (it.size && it.size[0]) || 1;
-        const H = (it.size && it.size[1]) || 1;
+        const a = num(t[0] ?? 1, 1), b = num(t[1] ?? 0, 0), c = num(t[4] ?? 0, 0), d = num(t[5] ?? 1, 1), e = num(t[12] ?? 0, 0), f = num(t[13] ?? 0, 0);
+        const W = num((it.size && it.size[0]) || 1, 1);
+        const H = num((it.size && it.size[1]) || 1, 1);
 
         // Build transform: T * translate(-W/2,-H/2) * [optional flips]
         let xf = `matrix(${a} ${b} ${c} ${d} ${e} ${f}) translate(${-W/2} ${-H/2})`;
@@ -1155,7 +1157,7 @@ ctx.globalAlpha = getImgOpacity();
         if(autoFlipX) xf += ` translate(${W/2} ${H/2}) scale(-1 1) translate(${-W/2} ${-H/2})`;
         if(ov && (ov.fx || ov.fy)) xf += ` translate(${W/2} ${H/2}) scale(${ov.fx?-1:1} ${ov.fy?-1:1}) translate(${-W/2} ${-H/2})`;
         if (it && Array.isArray(it.offset) && it.offset.length>=2){
-          xf += ` translate(${it.offset[0]} ${it.offset[1]})`;
+          xf += ` translate(${num(it.offset[0], 0)} ${num(it.offset[1], 0)})`;
         }
         parts.push(`<image href="${dataURL}" width="${W}" height="${H}" transform="${xf}"/>`);
       }
@@ -2498,7 +2500,8 @@ ctx.globalAlpha = getImgOpacity();
   };
 
   // ---- Helpers ----
-  function _esc(s){ return String(s).replace(/[&<>"]/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[m])); }
+  function _esc(s){ return String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+  function _num(v, def=0){ const n = Number(v); return Number.isFinite(n) ? n : def; }
   function _rgba(col, def){
     if(!col || typeof col!=='object') return def || '#111';
     const r = Math.max(0, Math.min(255, Math.round((col.r!=null?col.r*255: (col.red!=null?col.red*255:0)) || 0)));
@@ -2582,9 +2585,9 @@ ctx.globalAlpha = getImgOpacity();
     if (Array.isArray(D.images)){
       for(const it of D.images){
         const t = it.transform || [];
-        const a = t[0] ?? 1, b = t[1] ?? 0, c = t[4] ?? 0, d = t[5] ?? 1, e = t[12] ?? 0, f = t[13] ?? 0;
-        const W = (it.size && it.size[0]) || 0;
-        const H = (it.size && it.size[1]) || 0;
+        const a = _num(t[0] ?? 1, 1), b = _num(t[1] ?? 0, 0), c = _num(t[4] ?? 0, 0), d = _num(t[5] ?? 1, 1), e = _num(t[12] ?? 0, 0), f = _num(t[13] ?? 0, 0);
+        const W = _num((it.size && it.size[0]) || 0, 0);
+        const H = _num((it.size && it.size[1]) || 0, 0);
         if(W>0 && H>0){
           let url = null;
           try{
@@ -2594,7 +2597,7 @@ ctx.globalAlpha = getImgOpacity();
             }
             if(!url && it.dataUrl) url = it.dataUrl;
           }catch(_){}
-          if(url){
+          if(typeof url === 'string' && /^(blob:|data:image\/(png|jpeg|jpg|gif|webp);base64,[A-Za-z0-9+/=]+$)/i.test(url)){
             out.push(`<g transform="matrix(${a} ${b} ${c} ${d} ${e} ${f})">`);
             out.push(`<image x="${-W/2}" y="${-H/2}" width="${W}" height="${H}" href="${_esc(url)}" />`);
             out.push(`</g>`);
@@ -2609,7 +2612,7 @@ ctx.globalAlpha = getImgOpacity();
       const d = _pathD(pts);
       const col = s.colorHex || s.color || s.strokeColor || null;
       const stroke = (typeof col === 'string') ? col : _rgba(col, '#111');
-      const sw = s.size || s.thickness || s.width || 2;
+      const sw = _num(s.size || s.thickness || s.width || 2, 2);
       out.push(`<path d="${_esc(d)}" fill="none" stroke="${_esc(stroke)}" stroke-width="${sw}" />`);
     }
 
