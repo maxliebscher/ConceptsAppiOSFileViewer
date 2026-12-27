@@ -678,12 +678,29 @@ if(imgOpacity){ imgOpacity.addEventListener('input', ()=>{ try{ localStorage.set
     applyViewTransform();
     ctx.strokeStyle = document.body.classList.contains('dark') ? 'rgba(255,255,255,.06)' : 'rgba(0,0,0,.08)';
     ctx.lineWidth = 1/scale;
-    const step = 500;
-    const w = canvas.width/scale, h = canvas.height/scale;
-    const x0 = Math.floor((-tx)/step)*step - 2*step;
-    const y0 = Math.floor((-ty)/step)*step - 2*step;
-    for(let x=x0; x < -tx + w + 2*step; x+=step){ ctx.beginPath(); ctx.moveTo(x, -ty - 2*step); ctx.lineTo(x, -ty + h + 2*step); ctx.stroke(); }
-    for(let y=y0; y < -ty + h + 2*step; y+=step){ ctx.beginPath(); ctx.moveTo(-tx - 2*step, y); ctx.lineTo(-tx + w + 2*step, y); ctx.stroke(); }
+    const corners = [
+      screenToWorldWith(scale, tx, ty, rot, flipX, flipY, 0, 0),
+      screenToWorldWith(scale, tx, ty, rot, flipX, flipY, canvas.width, 0),
+      screenToWorldWith(scale, tx, ty, rot, flipX, flipY, 0, canvas.height),
+      screenToWorldWith(scale, tx, ty, rot, flipX, flipY, canvas.width, canvas.height)
+    ];
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    for(const c of corners){
+      if(c.x < minX) minX = c.x;
+      if(c.x > maxX) maxX = c.x;
+      if(c.y < minY) minY = c.y;
+      if(c.y > maxY) maxY = c.y;
+    }
+    let step = 500;
+    while((maxX - minX) / step > 400 || (maxY - minY) / step > 400) step *= 2;
+    const x0 = Math.floor(minX / step) * step - 2 * step;
+    const x1 = maxX + 2 * step;
+    const y0 = Math.floor(minY / step) * step - 2 * step;
+    const y1 = maxY + 2 * step;
+    ctx.beginPath();
+    for(let x = x0; x <= x1; x += step){ ctx.moveTo(x, y0); ctx.lineTo(x, y1); }
+    for(let y = y0; y <= y1; y += step){ ctx.moveTo(x0, y); ctx.lineTo(x1, y); }
+    ctx.stroke();
   }
 
   // ===== Thumb (optional) =====
